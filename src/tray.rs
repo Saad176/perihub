@@ -58,7 +58,23 @@ unsafe fn make_icon(image: &Pixmap) -> HICON {
     if color.is_null() {
         return null_mut();
     }
-    let mask = CreateBitmap(image.width() as i32, image.height() as i32, 1, 1, null());
+    // Windows can treat an all-zero alpha channel as a legacy icon. An AND
+    // mask bit of 1 preserves the taskbar underneath a transparent pixel.
+    let width = image.width() as usize;
+    let height = image.height() as usize;
+    let stride = width.div_ceil(16) * 2;
+    let mut bits = vec![0u8; stride * height];
+    for (i, pixel) in image.data().chunks_exact(4).enumerate() {
+        if pixel[3] == 0 {
+            let (x, y) = (i % width, i / width);
+            bits[y * stride + x / 8] |= 0x80 >> (x % 8);
+        }
+    }
+    let mask = CreateBitmap(width as i32, height as i32, 1, 1, bits.as_ptr().cast());
+    if mask.is_null() {
+        DeleteObject(color);
+        return null_mut();
+    }
     let icon = CreateIconIndirect(&ICONINFO {
         fIcon: 1,
         xHotspot: 0,
@@ -398,6 +414,55 @@ impl Drop for Tray {
             self.surface.close();
             for (i, s) in self.icons.iter_mut().enumerate() {
                 s.remove(self.hwnd, i as u32 + 1)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transparent_spacer_preserves_the_background_in_win32() {
+        // Include a width with padding in the word-aligned monochrome mask.
+        for size in [16, 20, 32] {
+            let spacer = Pixmap::new(size, size).unwrap();
+            unsafe {
+                let dc = CreateCompatibleDC(null_mut());
+                assert!(!dc.is_null());
+                let background = dib(&spacer);
+                assert!(!background.is_null());
+                let old = SelectObject(dc, background);
+                assert!(!old.is_null());
+                let color = 0x0071_3925;
+                for y in 0..size as i32 {
+                    for x in 0..size as i32 {
+                        assert_ne!(SetPixel(dc, x, y, color), CLR_INVALID);
+                    }
+                }
+                let icon = make_icon(&spacer);
+                assert!(!icon.is_null());
+                let drawn = DrawIconEx(
+                    dc,
+                    0,
+                    0,
+                    icon,
+                    size as i32,
+                    size as i32,
+                    0,
+                    null_mut(),
+                    DI_NORMAL,
+                );
+                let actual = (0..size as i32)
+                    .flat_map(|y| (0..size as i32).map(move |x| GetPixel(dc, x, y)))
+                    .collect::<Vec<_>>();
+                DestroyIcon(icon);
+                SelectObject(dc, old);
+                DeleteObject(background);
+                DeleteDC(dc);
+                assert_ne!(drawn, 0);
+                assert!(actual.iter().all(|&pixel| pixel == color));
             }
         }
     }
