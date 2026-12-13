@@ -1,0 +1,24 @@
+1 ICON "assets/devices.ico"
+1 24 "devices.manifest"
+1 VERSIONINFO
+FILEVERSION 0,7,0,1
+PRODUCTVERSION 0,7,0,1
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "FileDescription", "PeriHub Devices"
+   VALUE "FileVersion", "0.7.0-beta.1"
+   VALUE "ProductName", "PeriHub"
+   VALUE "ProductVersion", "0.7.0-beta.1"
+   VALUE "OriginalFilename", "Devices.exe"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

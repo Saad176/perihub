@@ -12,7 +12,7 @@ A compact Windows tray app for peripheral settings, battery monitoring and keybo
 
 **[Stable v0.6.6 · Installer](https://github.com/Saad176/perihub/releases/download/v0.6.6/Devices-0.6.6-Setup.exe)** · **[Rust v0.7.0-beta.1 · Portable ZIP](https://github.com/Saad176/perihub/releases/download/v0.7.0-beta.1/PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip)**
 
-[Stable release notes](https://github.com/Saad176/perihub/releases/tag/v0.6.6) · [Rust beta notes](https://github.com/Saad176/perihub/releases/tag/v0.7.0-beta.1) · [Rust source](https://github.com/Saad176/perihub/tree/rust-port)
+[Stable release notes](https://github.com/Saad176/perihub/releases/tag/v0.6.6) · [Rust beta notes](https://github.com/Saad176/perihub/releases/tag/v0.7.0-beta.1) · [Rust source](https://github.com/Saad176/perihub/tree/v0.7.0-beta.1)
 
 </div>
 
@@ -22,19 +22,27 @@ A compact Windows tray app for peripheral settings, battery monitoring and keybo
 
 ### Stable Windows installer
 
-[Download the installer](https://github.com/Saad176/perihub/releases/download/v0.6.6/Devices-0.6.6-Setup.exe), run **Devices-0.6.6-Setup.exe**, then open **Devices** from the Start menu. The installer includes everything you need. Desktop shortcuts and startup are optional.
+[Download the installer](https://github.com/Saad176/perihub/releases/download/v0.6.6/Devices-0.6.6-Setup.exe), run **Devices-0.6.6-Setup.exe**, then open **Devices** from the Start menu. The installer includes everything you need. Desktop shortcuts and startup are optional. The [v0.6.6 source and build instructions](https://github.com/Saad176/perihub/tree/v0.6.6) are available separately.
 
 ### Rust beta for Windows x64
 
-[Download the portable ZIP](https://github.com/Saad176/perihub/releases/download/v0.7.0-beta.1/PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip) and extract it to a separate folder. Quit any running copy of Devices from its tray menu. Open **Preview.cmd** to try simulated devices, or **Devices.exe** to use connected hardware. Quit the demo before switching to live mode.
+[Download the portable ZIP](https://github.com/Saad176/perihub/releases/download/v0.7.0-beta.1/PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip) and extract it to a separate folder. This native Rust port of Devices 0.6.16 includes the device images and runs without Python or Qt.
 
-The Rust beta is unsigned. Its 35 offline tests passed. Windows and physical hardware testing are still pending, so keep your stable installation while trying it. [See the verification checklist](https://github.com/Saad176/perihub/blob/v0.7.0-beta.1/RELEASE_STATUS.md).
+**The beta is unsigned.** It passed 35 offline tests. Windows runtime and physical hardware testing are still pending. Keep your stable installation while trying the beta.
+
+Quit any running copy of Devices from its tray menu. Open **Devices.exe** for connected hardware. The app can resume saved keyboard lighting on launch. To explore the interface with simulated devices, open **Preview.cmd** or run this command in PowerShell from the extracted folder.
+
+```powershell
+.\Devices.exe --demo
+```
+
+A blue **DEMO** label indicates simulated readings. Demo mode leaves your hardware and saved settings alone. Choose **Quit** in the tray menu before switching to live mode.
 
 ### Tray controls
 
-Closing the window keeps Devices in the tray. Right-click its icon to open the app, turn on **Start with Windows**, or **Quit**.
+Closing the window keeps Devices running in the tray. Right-click the tray icon to reopen the app, choose **Start with Windows**, or **Quit**. If another installation already starts with Windows, disable startup in that copy before enabling it in the Rust beta.
 
-## A small control panel with character
+## Interface preview
 
 <table>
 <tr>
@@ -47,22 +55,22 @@ Closing the window keeps Devices in the tray. Right-click its icon to open the a
 </tr>
 </table>
 
-*Representative interface previews use fixture data. Connection, battery and settings reflect your hardware when running the app.*
+*These previews show the original Windows interface with sample data. The Rust beta uses the same layout.*
 
 ## Currently supported devices
 
-Support is added per device as its controls are implemented and tested. The current release supports:
+Both builds target these two devices. Hardware testing for the Rust beta is still pending.
 
 | Device | Connection | Available controls |
 | :--- | :--- | :--- |
 | **AULA SC900 Pro** | Original 8K receiver or USB wired | 1–6 DPI stages, 50-DPI increments, active stage, polling, sensor mode, LOD, Motion Sync, Ripple Control, Angle Snapping, debounce and dormancy |
-| **Corsair K95 RGB Platinum** | USB | Onboard restore, Static, Breathe, Rainbow, Soft Rainbow, Wave, Spectrum, Twinkle and Off; brightness, speed and color where applicable |
+| **Corsair K95 RGB Platinum** | USB | Onboard restore, Static, Breathe, Rainbow, Soft Rainbow, Wave, Spectrum, Twinkle and Off with brightness, speed and color where applicable |
 
 Have a different device? [Request support](https://github.com/Saad176/perihub/issues/new) with its exact model and connection type. Devices outside this list are not supported yet.
 
 ### Mouse details
 
-- Polling selections: **125 / 250 / 500 / 1000 / 2000 / 4000 / 8000 Hz**.
+- Polling rates include **125 / 250 / 500 / 1000 / 2000 / 4000 / 8000 Hz**.
 - Type a DPI value, use arrow keys or drag in fine **50-DPI steps**.
 - Set the stage count and use the mouse's physical DPI button to cycle stages.
 - Battery percentage appears in the app and in the concise tray hover text.
@@ -73,87 +81,55 @@ Have a different device? [Request support](https://github.com/Saad176/perihub/is
 
 - Transparent white outline tray icon.
 - One running instance per Windows user.
-- Optional **Start with Windows**, with no window popping up at sign-in.
+- Optional **Start with Windows** launches Devices in the tray at sign-in.
 - Keyboard software animations continue while the window is hidden.
 - Keyboard effect, color, brightness and speed are remembered and reapplied after startup.
-- Normal Quit restores the keyboard's saved onboard lighting; the software preference is retained for the next launch.
+- Normal Quit restores the keyboard's saved onboard lighting and keeps the software preference for the next launch.
 - Device and mouse-tab selections are remembered.
 - Device cards and settings appear only when supported hardware is detected. When no supported devices are present, the app shows an empty state. Plugging or unplugging devices updates the list automatically.
 
 ## Things to know
 
-Battery reports can take a few seconds to arrive; stale readings become unavailable. Polling changes can briefly interrupt the mouse while its transport reconnects. Keyboard software effects require the app to remain running, and other lighting software can override them.
+Battery reports can take a few seconds to arrive. Stale readings become unavailable. Polling changes can briefly interrupt the mouse while its transport reconnects. Keyboard software effects require the app to remain running, and other lighting software can override them.
 
-Compatibility and available controls depend on the device and release. Mouse button remapping, macros, LED modes, profile editing, Bluetooth and firmware flashing are not verified or implemented in this release. See [release status](RELEASE_STATUS.md) for the exact verification boundary.
+Compatibility and available controls depend on the device and release. Mouse button remapping, macros, LED modes, profile editing, Bluetooth and firmware flashing are not verified or implemented in this release. See the [Rust beta verification checklist](RELEASE_STATUS.md) for the checks completed so far.
 
-## Run or build from source
+## Build the Rust app from source
 
-Python is required for development only.
-
-```powershell
-python -m pip install -r requirements.txt
-pythonw app.py
-```
-
-Build the portable app:
+Use Rust 1.90 or newer with the Windows x64 MSVC toolchain, Visual Studio C++ build tools and Windows SDK. In Developer PowerShell, make sure rc.exe is available and run the following commands from the project root.
 
 ```powershell
-python -m pip install pyinstaller
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+cargo test --all-targets --locked
+cargo build --release --locked --bin Devices
+.\target\release\Devices.exe --demo
 ```
 
-Build the installer with Inno Setup installed:
+Alternatively, build.ps1 runs the tests and copies the portable binary to Latest build/Devices. The optional build-release.ps1 uses Inno Setup and the original installation identity. Installing it may replace the prior app. The provided portable ZIP avoids installing over an existing copy.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build-release.ps1
-```
+The GNU build uses x86_64-pc-windows-gnu with the matching MinGW compiler and windres. Set WINDRES to override the resource compiler. The offline test suite and `cargo run --example preview` also run on Linux with Liberation Mono or DejaVu Sans Mono. Previews are written to target/previews.
 
-Output: **`Latest build/Devices/Devices.exe`** and **`Latest build/Devices-0.6.6-Setup.exe`**. Portable use requires the complete **Devices** folder, including `_internal`.
+## Code map
 
-Run regression tests:
+| File | Responsibility |
+| --- | --- |
+| src/mouse.rs | SC900 Pro packet validation, readback and retry policy |
+| src/keyboard.rs | ANSI mapping, 168-position effects and K95 packets |
+| src/devices.rs | Discovery, passive battery reads, mouse commands and lighting workers |
+| src/model.rs and src/input.rs | Verified settings, UI actions, input and offline demo |
+| src/ui.rs and src/paint.rs | Shared renderer, layout and tray artwork |
+| src/window.rs and src/tray.rs | Win32 window, shell integration and battery surface |
+| src/settings.rs | Preference import, persistence and optional Windows startup |
+| tests/ | Protocol, interaction, rendering and Windows smoke checks |
 
-```powershell
-python -m unittest discover -s tests -q
-```
-
-## Inside the project
-
-| Path | Purpose |
-| :--- | :--- |
-| `app.py`, `ui_components.py` | Desktop UI, tray and application lifecycle |
-| `mouse_direct.py`, `mouse_commands.py`, `mouse_battery.py` | Mouse transport, verified commands and passive battery reports |
-| `keyboard_direct.py` | K95 lighting and software effects |
-| `windows_startup.py` | Optional per-user Windows startup |
-| `assets/` | App icon and device artwork |
-| `images/`, `docs/` | Repository screenshots and guides |
-| `tests/`, `devtools/` | Regression tests and development tools |
-| `installer/`, `build*.ps1` | Windows packaging |
-| `Latest build/`, `Old builds/` | Local generated output and archives; excluded from Git |
+The [legacy directory](legacy/) contains the previous Python implementation for reference. Cargo builds the app from Rust sources.
 
 ## Documentation
 
-- [User guide](docs/USER_GUIDE.md)
-- [Current release notes](docs/releases/v0.6.6.md)
-- [GitHub setup and release guide](docs/GITHUB_GUIDE.md)
+- [Rust user guide](docs/USER_GUIDE.md)
+- [Rust beta release notes](docs/releases/v0.7.0-beta.1.md)
+- [Stable release notes](docs/releases/v0.6.6.md)
 - [Protocol notes](PROTOCOL_NOTES.md)
-- [Release status and remaining work](RELEASE_STATUS.md)
-- [Requirements and roadmap](REQUIREMENTS.md)
+- [Verification checklist](RELEASE_STATUS.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-## Recover the project or sync changes
-
-If the local folder is gone, clone a fresh copy:
-
-```powershell
-git clone https://github.com/Saad176/perihub.git
-cd perihub
-python -m pip install -r requirements.txt
-```
-
-For an existing checkout, use `git pull --ff-only`. To save work to GitHub, commit it and push it. Only committed and pushed files can be restored by cloning; local caches, installers and supplied vendor reference software are excluded. Installers belong in GitHub Releases.
-
-## Project status
-
-PeriHub is an independent peripheral control project. The current device integrations have been verified on the developer's hardware; broader hardware testing is ongoing work. The project is not affiliated with device manufacturers.
-
-Source is available for inspection, but no open-source license has been granted. OEM device artwork and dependencies retain their respective rights; unresolved distribution items are listed in [release status](RELEASE_STATUS.md). The older Linux source preview remains a separate local archive, not a Windows release asset.
+PeriHub is an independent project with no affiliation to the device manufacturers. The source is available for inspection. No open-source license has been granted. OEM artwork and dependencies retain their respective rights.
