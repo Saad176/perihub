@@ -1,0 +1,29 @@
+name: Publish PeriHub Rust beta 1
+on:
+  push:
+    branches: [rust-port]
+    paths: ['.github/workflows/publish-rust-beta-1.yml']
+permissions:
+  contents: write
+jobs:
+  prerelease:
+    if: github.repository == 'Saad176/perihub' && github.event.before == '81e5d5472662f3286ce3dd34dddde08791bd937e'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the prepared portable build and publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Saad176/perihub
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip
+          gh api repos/Saad176/perihub/git/blobs/80ff16fd58f9979ceabc5072310f595edf7504d5 --jq .content | base64 -d > "$file"
+          gh api repos/Saad176/perihub/git/blobs/23a343e24e8f84952680a9b898739d917f759368 --jq .content | base64 -d > Release.md
+          echo "29d143eafe3b8aa31a87a3b02d18ede73ffc037c9d58f7a8c710792ddff7577f  Release.md" | sha256sum -c -
+          echo "db959b275f94e3227a60f9b5581404e875a029b93fe92acc3751142b0a02a3c3  $file" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq "$file"
+          test "$(gh api repos/Saad176/perihub/releases/latest --jq .tag_name)" = v0.6.6
+          gh release create v0.7.0-beta.1 "$file" SHA256SUMS.txt --target 81e5d5472662f3286ce3dd34dddde08791bd937e --title "PeriHub 0.7.0 beta 1 · Rust for Windows x64" --prerelease --latest=false --notes-file Release.md
