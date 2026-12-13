@@ -5,13 +5,14 @@
 A compact Windows tray app for peripheral settings, battery monitoring and keyboard lighting.
 
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-4caceb?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.6.6-55d076?style=flat-square)
+![Stable version](https://img.shields.io/badge/stable-0.6.6-55d076?style=flat-square)
 
-[![Download PeriHub for Windows](images/download-windows.svg)](https://github.com/Saad176/perihub/releases/latest/download/Devices-0.6.6-Setup.exe)
+[![Download PeriHub for Windows](images/download-windows.svg)](https://github.com/Saad176/perihub/releases/download/v0.6.6/Devices-0.6.6-Setup.exe)
+[![Download Rust beta for Windows x64](images/download-rust.svg)](https://github.com/Saad176/perihub/releases/download/v0.7.0-beta.1/PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip)
 
-**[Download setup directly](https://github.com/Saad176/perihub/releases/latest/download/Devices-0.6.6-Setup.exe)** · [Release notes](https://github.com/Saad176/perihub/releases/latest)
+**[Stable v0.6.6 · Installer](https://github.com/Saad176/perihub/releases/download/v0.6.6/Devices-0.6.6-Setup.exe)** · **[Rust v0.7.0-beta.1 · Portable ZIP](https://github.com/Saad176/perihub/releases/download/v0.7.0-beta.1/PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip)**
 
-Everything you need is included in the installer.
+[Stable release notes](https://github.com/Saad176/perihub/releases/tag/v0.6.6) · [Rust beta notes](https://github.com/Saad176/perihub/releases/tag/v0.7.0-beta.1) · [Rust source](https://github.com/Saad176/perihub/tree/rust-port)
 
 </div>
 
@@ -19,15 +20,19 @@ Everything you need is included in the installer.
 
 ## Get the app
 
-1. Click **Download for Windows** above. The Setup EXE downloads directly.
-2. Run the downloaded **`Devices-0.6.6-Setup.exe`**.
-3. Open **Devices** from the Start menu.
+### Stable Windows installer
 
-**That single Setup EXE includes everything you need.** The automatically generated **Source code** ZIP and TAR files are for development; they are not the installer.
+[Download the installer](https://github.com/Saad176/perihub/releases/download/v0.6.6/Devices-0.6.6-Setup.exe), run **Devices-0.6.6-Setup.exe**, then open **Devices** from the Start menu. The installer includes everything you need. Desktop shortcuts and startup are optional.
 
-Desktop shortcuts and startup are optional. To launch quietly when you sign in, right-click the tray icon and tick **Start with Windows**. Closing the window keeps the app in the tray; **Quit** exits it.
+### Rust beta for Windows x64
 
-This is the main PeriHub repository: source, tests, build scripts and documentation. Installers are distributed through Releases; cloning this repository restores the source needed to rebuild the app.
+[Download the portable ZIP](https://github.com/Saad176/perihub/releases/download/v0.7.0-beta.1/PeriHub-Rust-0.7.0-beta.1-Windows-x64.zip) and extract it to a separate folder. Quit any running copy of Devices from its tray menu. Open **Preview.cmd** to try simulated devices, or **Devices.exe** to use connected hardware. Quit the demo before switching to live mode.
+
+The Rust beta is unsigned. Its 35 offline tests passed. Windows and physical hardware testing are still pending, so keep your stable installation while trying it. [See the verification checklist](https://github.com/Saad176/perihub/blob/v0.7.0-beta.1/RELEASE_STATUS.md).
+
+### Tray controls
+
+Closing the window keeps Devices in the tray. Right-click its icon to open the app, turn on **Start with Windows**, or **Quit**.
 
 ## A small control panel with character
 
