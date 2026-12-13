@@ -2,7 +2,7 @@ param([switch]$SkipAppBuild)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 if (-not $SkipAppBuild) { & .\build.ps1 }
-$versionMatch = Select-String -LiteralPath 'app.py' -Pattern '^APP_VERSION = "([^"]+)"'
+$versionMatch = Select-String -LiteralPath 'Cargo.toml' -Pattern '^version = "([^"]+)"'
 $releaseVersion = $versionMatch.Matches[0].Groups[1].Value
 $compilerCandidates = @(
     (Join-Path $PSScriptRoot '.build-tools\InnoSetup\ISCC.exe'),

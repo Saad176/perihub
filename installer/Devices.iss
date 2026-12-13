@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.6.16"
+  #define AppVersion "0.7.0-beta.1"
 #endif
 #ifndef BuildDirectory
   #define BuildDirectory "..\Latest build\Devices"
@@ -33,12 +33,12 @@ Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: startup; Description: "Start Devices when I sign in"; Flags: unchecked
 
 [Files]
-Source: "{#BuildDirectory}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BuildDirectory}\Devices.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\PROTOCOL_NOTES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\RELEASE_STATUS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\docs\USER_GUIDE.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Devices"; Filename: "{app}\Devices.exe"; WorkingDir: "{app}"
@@ -46,7 +46,7 @@ Name: "{group}\Uninstall Devices"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Devices"; Filename: "{app}\Devices.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Devices"; ValueData: """{app}\Devices.exe"" --tray"; Tasks: startup; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Devices"; ValueData: """{app}\Devices.exe"" --tray"; Tasks: startup
 
 [Run]
 Filename: "{app}\Devices.exe"; Description: "Open Devices"; Flags: nowait postinstall skipifsilent

@@ -17,3 +17,4 @@ installer-test/
 aula_capture.png
 mouse_capture.jsonl
 mouse_dpi_capture.log
+/target/

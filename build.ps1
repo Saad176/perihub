@@ -1,21 +1,14 @@
 $ErrorActionPreference = 'Stop'
-Set-Location -LiteralPath $PSScriptRoot
-
-python -m PyInstaller `
-    --noconfirm `
-    --clean `
-    --onedir `
-    --windowed `
-    --name Devices `
-    --distpath 'Latest build' `
-    --workpath 'Old builds/build-cache' `
-    --specpath 'Old builds/build-spec' `
-    --icon "$PSScriptRoot\assets\devices.ico" `
-    --add-data "$PSScriptRoot\assets;assets" `
-    "$PSScriptRoot\app.py"
-
-if ($LASTEXITCODE -ne 0) {
-    throw 'PyInstaller build failed.'
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    cargo test --locked --all-targets
+    if ($LASTEXITCODE -ne 0) { throw 'Regression tests failed.' }
+    cargo build --locked --release --bin Devices
+    if ($LASTEXITCODE -ne 0) { throw 'Rust build failed.' }
+    $output = Join-Path $PSScriptRoot 'Latest build\Devices'
+    New-Item -ItemType Directory -Force -Path $output | Out-Null
+    Copy-Item -LiteralPath 'target\release\Devices.exe' -Destination $output -Force
+    Write-Host "Portable executable ready in $output"
+} finally {
+    Pop-Location
 }
-
-Write-Host 'Build ready at Latest build\Devices\Devices.exe'

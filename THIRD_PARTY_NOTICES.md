@@ -1,6 +1,14 @@
-# Third-party components and assets
+# PeriHub Rust beta dependency and artwork notes
 
-PeriHub uses third-party software and artwork. Making this source repository public does not transfer their rights or change their licenses.
+This is an independent, personal test build. OEM artwork in the supplied project is embedded in the executable. Obtain the necessary rights before public redistribution. The upstream project has no explicit open-source license.
+
+The Windows application uses Rust, tiny-skia, ab_glyph, hidapi with its Windows native backend, windows-sys and winreg. Cargo.lock records exact versions and transitive dependencies. The portable archive includes dependency license texts in Cargo-licenses.txt. System fonts are loaded from the user's Windows installation.
+
+Mouse packets follow the original project's SC900 Pro implementation and PROTOCOL_NOTES.md. K95 lighting follows the original keyboard_direct.py implementation, which credits the OpenRGB Corsair peripheral controller. Review protocol provenance before public distribution.
+
+## Historical Python inventory
+
+These are the original project's notes. The Python components below are absent from the Rust executable.
 
 | Item | Source / licensing notes |
 | :--- | :--- |
