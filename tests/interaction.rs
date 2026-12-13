@@ -264,6 +264,40 @@ fn tray_rejects_nonadjacent_and_overflow() {
     }
 }
 #[test]
+fn combined_widget_ignores_overflow_arrow_and_recovers_in_either_order() {
+    // Measured at 125% scaling. Explorer reports the button even for a
+    // hidden icon when the overflow flyout is closed.
+    let tray = [2174, 1380, 2560, 1440];
+    let arrow = [2173, 1380, 2213, 1440];
+    let a = [2213, 1380, 2253, 1440];
+    let b = [2253, 1380, 2293, 1440];
+    let popup = [2200, 1260, 2250, 1310];
+    let layout = |slots| paint::widget_area(slots, None, tray, false, 5);
+    for hidden in [Some(arrow), Some(popup), None] {
+        for i in 0..2 {
+            let mut slots = [hidden; 2];
+            slots[i] = Some(a);
+            let compact = layout(slots).unwrap();
+            assert_eq!(compact.single, Some(i));
+            assert_eq!(compact.bounds, [2213, 1380, 40, 60]);
+            slots[1 - i] = Some(b);
+            let wide = layout(slots).unwrap();
+            assert_eq!(wide.single, None);
+            assert_eq!(wide.bounds, [2213, 1380, 80, 60]);
+        }
+    }
+    assert_eq!(layout([Some(arrow); 2]), None);
+    assert_eq!(layout([Some(a); 2]), None);
+    let with_gap = layout([Some(a), Some([2293, 1380, 2333, 1440])]).unwrap();
+    assert_eq!(with_gap.single, Some(0));
+    let shared = paint::widget_area([Some(a), Some(b)], Some(a), tray, false, 5).unwrap();
+    assert_eq!(shared.single, Some(1));
+    let mirrored =
+        paint::widget_area([Some(a), Some(b)], None, [2000, 1380, 2293, 1440], true, 5).unwrap();
+    assert_eq!(mirrored.single, Some(0));
+}
+
+#[test]
 fn tray_renders_numbers() {
     for size in [16, 20, 24, 32, 48, 64] {
         for v in [0, 9, 10, 75, 99, 100] {
@@ -273,6 +307,16 @@ fn tray_renders_numbers() {
             }
             let widget = paint::widget(art(), size * 4, size * 2, v, size as f32 / 16.);
             assert!(widget.pixels().iter().any(|px| px.alpha() > 100));
+            for value in [Some(v), None] {
+                let compact =
+                    paint::compact_widget(art(), size * 2, size * 3, value, size as f32 / 16.);
+                let icon = paint::icon(art(), Icon::Compact(value), size);
+                for image in [compact, icon] {
+                    let (top, bottom) = image.pixels().split_at(image.pixels().len() / 2);
+                    assert!(top.iter().any(|px| px.alpha() > 100));
+                    assert!(bottom.iter().any(|px| px.alpha() > 100));
+                }
+            }
         }
     }
 }

@@ -420,7 +420,8 @@ impl App {
                     InvalidateRect(h, &area, 0);
                 }
             }
-            WM_SIZE | WM_DISPLAYCHANGE => {}
+            WM_SIZE => {}
+            WM_DISPLAYCHANGE => self.tray.sync(&self.m, &self.art),
             CALLBACK => {
                 let action = lp as u32 & 0xffff;
                 match action {
@@ -644,6 +645,10 @@ pub fn run() {
                     app.started = Instant::now()
                 }
             }
+            if widget != app.tray.widget_active() {
+                widget = app.tray.widget_active();
+                SetTimer(h, 1, if widget { 400 } else { 2000 }, None);
+            }
             if dirty {
                 let animate = app.m.keyboard()
                     && app.m.prefs.lighting.mode.animated()
@@ -657,12 +662,6 @@ pub fn run() {
                     } else {
                         KillTimer(h, 2);
                     }
-                }
-                let combined =
-                    app.m.prefs.tray && app.m.prefs.style == 1 && app.m.battery.is_some();
-                if widget != combined {
-                    widget = combined;
-                    SetTimer(h, 1, if widget { 400 } else { 2000 }, None);
                 }
                 app.redraw()
             }

@@ -280,6 +280,8 @@ pub enum Icon {
     App,
     Mouse,
     Charge(u8, bool),
+    Compact(Option<u8>),
+    Expand,
     Spacer,
 }
 pub fn icon(art: &Art, kind: Icon, size: u32) -> Pixmap {
@@ -322,13 +324,40 @@ pub fn icon(art: &Art, kind: Icon, size: u32) -> Pixmap {
                 c.center(28, 19, -12, white, "%")
             }
         }
+        Icon::Compact(value) => {
+            // Even in overflow the mouse and charge share one draggable icon.
+            c.mouse(16, 7, 0.42, white);
+            let label = value.map_or_else(|| "--".into(), |v| v.to_string());
+            c.center(16, 23, -17, white, &label);
+        }
+        Icon::Expand => {
+            c.line(&[(11, 9), (4, 16), (11, 23)], 2.5, white);
+            c.line(&[(21, 9), (28, 16), (21, 23)], 2.5, white);
+        }
         Icon::Spacer => {}
     }
     c.p
 }
-pub fn widget(art: &Art, w: u32, h: u32, v: u8, scale: f32) -> Pixmap {
+fn battery_text(value: Option<u8>) -> String {
+    value.map_or_else(|| "--".into(), |v| format!("{v}%"))
+}
+
+pub fn compact_widget(art: &Art, w: u32, h: u32, value: Option<u8>, scale: f32) -> Pixmap {
     let mut c = Canvas::new(art, w, h, scale);
-    let text = format!("{v}%");
+    let text = battery_text(value);
+    let (width, height) = ((w as f32 / scale) as i32, (h as f32 / scale) as i32);
+    let sz = 16
+        .min((width - 2) * 10 / (6 * text.len() as i32))
+        .min(height / 2)
+        .max(5);
+    c.mouse(width / 2, height / 2 - sz / 2, sz as f32 / 32., 0xffffff);
+    c.center(width / 2, height / 2 + sz / 2, sz, 0xffffff, &text);
+    c.p
+}
+
+pub fn widget(art: &Art, w: u32, h: u32, value: impl Into<Option<u8>>, scale: f32) -> Pixmap {
+    let mut c = Canvas::new(art, w, h, scale);
+    let text = battery_text(value.into());
     let n = text.len() as i32;
     let (width, height) = ((w as f32 / scale) as i32, (h as f32 / scale) as i32);
     let sz = 19.min(height).min((width - 5) * 10 / (6 * n + 6)).max(5);
@@ -336,6 +365,58 @@ pub fn widget(art: &Art, w: u32, h: u32, v: u8, scale: f32) -> Pixmap {
     c.mouse(left + sz * 3 / 10, height / 2, sz as f32 / 34., 0xffffff);
     c.text(left + sz * 6 / 10 + 5, height / 2, sz, 0xffffff, &text);
     c.p
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct WidgetArea {
+    pub bounds: R,
+    /// A compact widget occupies just this slot. A wide widget uses both.
+    pub single: Option<usize>,
+}
+
+/// Explorer may report the overflow button as a hidden icon's location,
+/// even with a successful HRESULT. Reserve the leading button in the tray
+/// and reject locations shared with the app icon or another hidden icon.
+pub fn widget_area(
+    slots: [Option<R>; 2],
+    app: Option<R>,
+    tray: R,
+    rtl: bool,
+    tolerance: i32,
+) -> Option<WidgetArea> {
+    let overlaps = |a: R, b: R| a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    let visible = slots.map(|slot| {
+        slot.filter(|&r| {
+            let width = r[2] - r[0];
+            let height = r[3] - r[1];
+            let inset = if rtl { tray[2] - r[2] } else { r[0] - tray[0] };
+            width >= 4 * tolerance
+                && height >= 4 * tolerance
+                && inset >= width - tolerance
+                && r[0] >= tray[0] - tolerance
+                && r[1] >= tray[1] - tolerance
+                && r[2] <= tray[2] + tolerance
+                && r[3] <= tray[3] + tolerance
+                && !app.is_some_and(|other| overlaps(r, other))
+        })
+    });
+    if let [Some(a), Some(b)] = visible {
+        if overlaps(a, b) {
+            return None;
+        }
+        if let Some(bounds) = adjacent(a, b, tray, tolerance) {
+            return Some(WidgetArea {
+                bounds,
+                single: None,
+            });
+        }
+    }
+    let single = visible.iter().position(Option::is_some)?;
+    let [x, y, right, bottom] = visible[single]?;
+    Some(WidgetArea {
+        bounds: [x, y, right - x, bottom - y],
+        single: Some(single),
+    })
 }
 /// Bounds use exclusive right and bottom coordinates, as in Win32 RECT.
 pub fn adjacent(mut a: R, mut b: R, bar: R, tolerance: i32) -> Option<R> {

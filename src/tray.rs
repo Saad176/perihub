@@ -1,13 +1,14 @@
-//! Shell icons and a click-through combined readout when both slots are on the taskbar.
+//! Shell icons and a click-through battery readout in verified taskbar slots.
 use crate::settings;
 use perihub::{
     model::Model,
     mouse::Link,
-    paint::{self, Art, Icon, R},
+    paint::{self, Art, Icon, WidgetArea, R},
 };
 use std::{
     mem::{size_of, zeroed},
     ptr::{null, null_mut},
+    time::{Duration, Instant},
 };
 use tiny_skia::Pixmap;
 use windows_sys::{
@@ -19,6 +20,7 @@ use windows_sys::{
     },
 };
 pub const CALLBACK: u32 = WM_APP + 1;
+const APP_GUID: GUID = GUID::from_u128(0xb8507688_c27b_45ee_a77b_263826d33627);
 pub fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
@@ -99,7 +101,7 @@ impl Slot {
         d.uID = id;
         if self.guid {
             d.uFlags = NIF_GUID;
-            d.guidItem = GUID::from_u128(0xb8507688_c27b_45ee_a77b_263826d33627)
+            d.guidItem = APP_GUID
         }
         d
     }
@@ -159,16 +161,20 @@ impl Slot {
 fn rect(r: RECT) -> R {
     [r.left, r.top, r.right, r.bottom]
 }
-unsafe fn area(hwnd: HWND) -> Option<(HWND, R, u32)> {
+unsafe fn area(hwnd: HWND, app_guid: bool) -> Option<(HWND, WidgetArea, u32)> {
     let slot = |id| {
         let mut data: NOTIFYICONIDENTIFIER = zeroed();
         data.cbSize = size_of::<NOTIFYICONIDENTIFIER>() as u32;
         data.hWnd = hwnd;
         data.uID = id;
+        if id == 1 && app_guid {
+            data.guidItem = APP_GUID;
+        }
         let mut r = zeroed();
         (Shell_NotifyIconGetRect(&data, &mut r) == 0).then(|| rect(r))
     };
-    let (a, b) = (slot(2)?, slot(3)?);
+    let slots = [slot(2), slot(3)];
+    let app = slot(1);
     for name in [w!("Shell_TrayWnd"), w!("Shell_SecondaryTrayWnd")] {
         let mut bar = null_mut();
         loop {
@@ -176,15 +182,21 @@ unsafe fn area(hwnd: HWND) -> Option<(HWND, R, u32)> {
             if bar.is_null() {
                 break;
             }
+            let tray = FindWindowExW(bar, null_mut(), w!("TrayNotifyWnd"), null());
             let mut bounds = zeroed();
-            if GetWindowRect(bar, &mut bounds) == 0 {
+            if tray.is_null() || GetWindowRect(tray, &mut bounds) == 0 {
                 continue;
             }
             let dpi = GetDpiForWindow(bar).max(96);
-            if let Some([x, y, w, h]) = paint::adjacent(a, b, rect(bounds), (dpi / 24) as i32) {
+            let rtl = GetWindowLongW(tray, GWL_EXSTYLE) as u32 & WS_EX_LAYOUTRTL != 0;
+            if let Some(mut area) =
+                paint::widget_area(slots, app, rect(bounds), rtl, (dpi / 24) as i32)
+            {
+                let [x, y, w, h] = area.bounds;
                 let mut pt = POINT { x, y };
                 if ScreenToClient(bar, &mut pt) != 0 && w <= 512 && h <= 256 {
-                    return Some((bar, [pt.x, pt.y, w, h], dpi));
+                    area.bounds = [pt.x, pt.y, w, h];
+                    return Some((bar, area, dpi));
                 }
             }
         }
@@ -194,7 +206,7 @@ unsafe fn area(hwnd: HWND) -> Option<(HWND, R, u32)> {
 #[derive(Default)]
 struct Surface {
     child: HWND,
-    key: Option<(R, u32, u8)>,
+    key: Option<(R, u32, Option<u8>, bool)>,
 }
 impl Surface {
     unsafe fn close(&mut self) {
@@ -204,10 +216,16 @@ impl Surface {
         }
         self.key = None
     }
-    unsafe fn display(&mut self, hwnd: HWND, art: &Art, v: u8) -> bool {
-        let Some((bar, r, dpi)) = area(hwnd) else {
-            return false;
-        };
+    unsafe fn display(
+        &mut self,
+        bar: HWND,
+        area: &WidgetArea,
+        dpi: u32,
+        art: &Art,
+        v: Option<u8>,
+    ) -> bool {
+        let r = area.bounds;
+        let compact = area.single.is_some();
         let [x, y, width, height] = r;
         if self.child.is_null() || GetAncestor(self.child, GA_PARENT) != bar {
             self.close();
@@ -229,16 +247,16 @@ impl Surface {
                 return false;
             }
         }
-        if self.key == Some((r, dpi, v)) {
+        if self.key == Some((r, dpi, v, compact)) {
             return true;
         }
-        let bmp = dib(&paint::widget(
-            art,
-            width as u32,
-            height as u32,
-            v,
-            dpi as f32 / 96.,
-        ));
+        let scale = dpi as f32 / 96.;
+        let image = if compact {
+            paint::compact_widget(art, width as u32, height as u32, v, scale)
+        } else {
+            paint::widget(art, width as u32, height as u32, v, scale)
+        };
+        let bmp = dib(&image);
         if bmp.is_null() {
             return false;
         }
@@ -282,7 +300,7 @@ impl Surface {
                 SWP_SHOWWINDOW | SWP_NOACTIVATE,
             ) != 0
         {
-            self.key = Some((r, dpi, v));
+            self.key = Some((r, dpi, v, compact));
             return true;
         }
         false
@@ -292,6 +310,7 @@ pub struct Tray {
     hwnd: HWND,
     icons: [Slot; 3],
     surface: Surface,
+    last_connected: Option<Instant>,
 }
 impl Tray {
     pub fn new(hwnd: HWND) -> Self {
@@ -299,10 +318,28 @@ impl Tray {
             hwnd,
             icons: Default::default(),
             surface: Surface::default(),
+            last_connected: None,
         }
     }
     pub fn ready(&self) -> bool {
         self.icons[0].last.is_some()
+    }
+    pub fn widget_active(&self) -> bool {
+        self.last_connected.is_some()
+    }
+    fn track_widget(&mut self, m: &Model, now: Instant) {
+        // Allow several device scans for USB/receiver handoffs without
+        // deleting the slots. Explicit preference changes take effect at once.
+        if !m.prefs.tray || m.prefs.style != 1 {
+            self.last_connected = None;
+        } else if m.link.is_some() {
+            self.last_connected = Some(now);
+        } else if self
+            .last_connected
+            .is_some_and(|last| now.duration_since(last) >= Duration::from_secs(10))
+        {
+            self.last_connected = None;
+        }
     }
     pub unsafe fn reset(&mut self) {
         self.surface.close();
@@ -327,19 +364,18 @@ impl Tray {
             "PeriHub · No supported devices detected".into()
         };
         self.icons[0].update(self.hwnd, 1, art, Some((Icon::App, tip)), size);
+        self.track_widget(m, Instant::now());
+        if self.widget_active() {
+            self.combined(art, m.link.and(m.battery), size);
+            return;
+        }
+        self.surface.close();
         let value = m.battery.filter(|_| m.link.is_some() && m.prefs.tray);
         let number = m.prefs.style == 2;
-        let combined =
-            m.prefs.style == 1 && value.is_some_and(|v| self.surface.display(self.hwnd, art, v));
-        if !combined {
-            self.surface.close()
-        }
         for i in 1..=2 {
             let desired = value.filter(|_| i == 1 || !number).map(|v| {
                 (
-                    if combined {
-                        Icon::Spacer
-                    } else if i == 1 {
+                    if i == 1 {
                         Icon::Charge(v, number)
                     } else {
                         Icon::Mouse
@@ -348,6 +384,47 @@ impl Tray {
                 )
             });
             self.icons[i].update(self.hwnd, i as u32 + 1, art, desired, size);
+        }
+    }
+    unsafe fn combined(&mut self, art: &Art, value: Option<u8>, size: u32) {
+        let tip = value.map_or_else(
+            || "SC900 Pro battery unavailable".into(),
+            |v| format!("SC900 Pro battery: {v}%"),
+        );
+        let expand = "Drag next to the SC900 Pro battery to widen the widget";
+        // Keep the existing IDs (and the user's pin choices) through missed
+        // readings. Register both before asking Explorer for their locations.
+        for (i, (kind, label)) in [(Icon::Compact(value), tip.as_str()), (Icon::Expand, expand)]
+            .into_iter()
+            .enumerate()
+        {
+            if self.icons[i + 1].last.is_none() {
+                self.icons[i + 1].update(
+                    self.hwnd,
+                    i as u32 + 2,
+                    art,
+                    Some((kind, label.into())),
+                    size,
+                );
+            }
+        }
+        let placement = area(self.hwnd, self.icons[0].guid).and_then(|(bar, area, dpi)| {
+            self.surface
+                .display(bar, &area, dpi, art, value)
+                .then_some(area)
+        });
+        if placement.is_none() {
+            self.surface.close();
+        }
+        for i in 0..2 {
+            let desired = match &placement {
+                Some(area) if area.single.is_none() || area.single == Some(i) => {
+                    (Icon::Spacer, tip.clone())
+                }
+                None if i == 0 => (Icon::Compact(value), tip.clone()),
+                _ => (Icon::Expand, expand.into()),
+            };
+            self.icons[i + 1].update(self.hwnd, i as u32 + 2, art, Some(desired), size);
         }
     }
     pub unsafe fn hint(&self) {
@@ -422,6 +499,35 @@ impl Drop for Tray {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn combined_slots_survive_reading_gaps_and_short_reconnects() {
+        let mut tray = Tray::new(null_mut());
+        let mut m = Model::default();
+        m.prefs.tray = true;
+        m.prefs.style = 1;
+        let start = Instant::now();
+        tray.track_widget(&m, start);
+        assert!(!tray.widget_active());
+        m.link = Some(Link::Receiver);
+        tray.track_widget(&m, start);
+        assert!(tray.widget_active());
+        m.link = None;
+        tray.track_widget(&m, start + Duration::from_secs(6));
+        assert!(tray.widget_active());
+        m.link = Some(Link::Wired);
+        tray.track_widget(&m, start + Duration::from_secs(7));
+        m.link = None;
+        tray.track_widget(&m, start + Duration::from_secs(11));
+        assert!(tray.widget_active());
+        tray.track_widget(&m, start + Duration::from_secs(17));
+        assert!(!tray.widget_active());
+        m.link = Some(Link::Wired);
+        tray.track_widget(&m, start + Duration::from_secs(18));
+        m.prefs.tray = false;
+        tray.track_widget(&m, start + Duration::from_secs(18));
+        assert!(!tray.widget_active());
+    }
 
     #[test]
     fn transparent_spacer_preserves_the_background_in_win32() {

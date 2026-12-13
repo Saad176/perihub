@@ -14,7 +14,9 @@ Use the original 8K receiver or a USB cable. USB takes priority. If multiple mat
 - Sensor controls LP, HP and Corded modes, lift-off distance, ripple control, angle snapping and Motion Sync. Timing accepts 1–30 ms debounce and 15–1800 seconds dormancy. Use Apply or Enter.
 - Wait for verification before another change. If verification fails, refresh to check what the device actually accepted. A failed readback does not undo a setting.
 
-Battery reports are passive. Missing or stale readings are hidden. The estimate can remain high for a few minutes after charging. The app does not infer charging state. Show in system tray enables separate icons, a combined widget or the number alone. The widget needs two adjacent visible slots on the taskbar. Drag both icons out of overflow and next to each other. Separate icons are the fallback.
+Battery reports are passive. The estimate can remain high for a few minutes after charging. The app does not infer charging state. **Show in system tray** offers separate icons, a combined widget or the number alone.
+
+**Combined widget** keeps the mouse and charge together. It stacks them in one visible slot and expands automatically when two slots are side by side. To restore the wide layout, drag the double-arrow icon next to the battery in the taskbar. If both icons are in overflow, drag the battery out first. A dash readout means the app is waiting for a fresh reading. The widget keeps its slots for up to ten seconds during a disconnect.
 
 ## Keyboard
 
